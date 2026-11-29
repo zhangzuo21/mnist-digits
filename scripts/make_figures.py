@@ -333,6 +333,8 @@ def figure_robustness() -> None:
     selected = ["旋转", "缩放", "平移", "高斯噪声", "高斯模糊"]
     models = list(dict.fromkeys(df["model"]))
     palette = [COLORS["blue"], COLORS["orange"], COLORS["green"], COLORS["red"]]
+    linestyles = ["-", "--", ":"]
+    markers = ["o", "s", "^"]
 
     fig, axes = plt.subplots(2, 3, figsize=(11.2, 6.0))
     for ax, perturbation in zip(axes.ravel(), selected):
@@ -342,8 +344,9 @@ def figure_robustness() -> None:
             ax.plot(
                 points["severity"],
                 points["accuracy"],
-                marker="o",
+                marker=markers[i % len(markers)],
                 markersize=4,
+                linestyle=linestyles[i % len(linestyles)],
                 color=palette[i % len(palette)],
                 label=model_name,
             )

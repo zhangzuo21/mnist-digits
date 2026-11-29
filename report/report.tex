@@ -5,58 +5,36 @@
 \usepackage{booktabs,longtable,multirow,array}
 \usepackage{graphicx,subcaption}
 \usepackage{placeins}
+\usepackage{needspace}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,calc,shapes.geometric}
-\usepackage{xcolor}
 \usepackage{caption}
 \captionsetup{font=small,labelsep=quad}
 \usepackage{enumitem}
 \usepackage{hyperref}
-\hypersetup{
-  colorlinks=true,
-  linkcolor=blue!55!black,
-  citecolor=blue!55!black,
-  urlcolor=blue!55!black
-}
-\usepackage{fancyhdr}
-\pagestyle{fancy}
-\fancyhf{}
-\fancyhead[L]{\small MNIST 手写数字识别实验报告}
-\fancyhead[R]{\small\thepage}
-\renewcommand{\headrulewidth}{0.4pt}
+\hypersetup{hidelinks}
 
 \graphicspath{{../results/figures/}}
 
 \linespread{1.12}
-\setlength{\parskip}{0.25em}
+\setlength{\parskip}{0.35em}
 \setlength{\emergencystretch}{2em}
 \setlist[itemize]{leftmargin=1.6em,itemsep=0.15em,topsep=0.3em}
 \setlist[enumerate]{leftmargin=1.8em,itemsep=0.2em,topsep=0.3em}
 
-\title{\bfseries MNIST 手写数字识别实验报告\\[0.4em]
-\large 基于 MLP 与 CNN 的对比研究}
-\author{}
-\date{2026 年 11 月}
+\pagestyle{plain}
 
 \begin{document}
 
-\begin{titlepage}
-  \centering
-  \vspace*{3.2cm}
-  {\Huge\bfseries MNIST 手写数字识别实验报告\par}
-  \vspace{1.0cm}
-  {\Large 基于 MLP 与 CNN 的对比研究\par}
-  \vspace{2.4cm}
-  {\large 课程实验\par}
-  \vfill
+\begin{center}
+  {\LARGE\bfseries MNIST 手写数字识别实验报告\par}
+  \vspace{0.6em}
+  {\large 基于 MLP 与 CNN 的对比研究\par}
+  \vspace{0.6em}
   {\large 2026 年 11 月\par}
-  \vspace{1.0cm}
-\end{titlepage}
+\end{center}
 
-\pagenumbering{Roman}
-\tableofcontents
-\newpage
-\pagenumbering{arabic}
+\vspace{1em}
 
 \begin{abstract}
 本文使用 PyTorch 在 MNIST 手写数字数据集上实现了 softmax 线性分类器、多层感知机
@@ -75,8 +53,6 @@ CNN 则比较了 BatchNorm、Dropout、通道宽度、学习率、数据增强�
 \noindent\textbf{关键词：} MNIST；手写数字识别；多层感知机；卷积神经网络；超参数；鲁棒性
 \end{abstract}
 
-\newpage
-
 \section{任务与数据}
 
 \subsection{任务描述}
@@ -86,7 +62,7 @@ CNN 则比较了 BatchNorm、Dropout、通道宽度、学习率、数据增强�
 同时完成数据加载、预处理、模型构建、训练、验证、测试评估与结果可视化。
 
 \subsection{MNIST 数据集}
-MNIST 由 LeCun 等人整理，包含 70{,}000 张手写数字图像\cite{lecun1998mnist}。
+MNIST 由 LeCun 等人整理，包含 70{,}000 张手写数字图像。
 数据集规模与划分如下：
 \begin{itemize}
   \item 图像尺寸：$28\times28$，单通道灰度，像素值 $0$--$255$；
@@ -127,7 +103,7 @@ F1 与混淆矩阵，并生成图表。
 \begin{tikzpicture}[
   node distance=7mm,
   stage/.style={draw, rounded corners=3pt, minimum width=3.26cm, minimum height=1.55cm,
-                align=center, fill=blue!5, font=\small, inner sep=3pt},
+                align=center, fill=white, font=\small, inner sep=3pt},
   arr/.style={-{Latex[length=2.4mm]}, thick}
 ]
 \node[stage] (data) {\textbf{数据准备}\\IDX 加载\\54k/6k/10k 分层划分\\训练集统计量归一化};
@@ -172,9 +148,9 @@ BatchNorm 与数据增强的组合使 MLP 的验证准确率从 97.88\% 提升�
 \begin{tikzpicture}[baseline=(current bounding box.north),
   node distance=5mm,
   box/.style={draw, rounded corners=2pt, minimum width=6.3cm, minimum height=8mm,
-              align=center, font=\small, fill=blue!5},
+              align=center, font=\small, fill=white},
   op/.style={draw, rounded corners=2pt, minimum width=6.3cm, minimum height=8mm,
-             align=center, font=\small, fill=orange!8},
+             align=center, font=\small, fill=white},
   arr/.style={-{Latex[length=2mm]}, thick}
 ]
 \node[box] (in) {输入 $1\times28\times28$（Flatten 为 784）};
@@ -190,9 +166,9 @@ BatchNorm 与数据增强的组合使 MLP 的验证准确率从 97.88\% 提升�
 \begin{tikzpicture}[baseline=(current bounding box.north),
   node distance=4.5mm,
   box/.style={draw, rounded corners=2pt, minimum width=6.3cm, minimum height=8mm,
-              align=center, font=\small, fill=blue!5},
+              align=center, font=\small, fill=white},
   op/.style={draw, rounded corners=2pt, minimum width=6.3cm, minimum height=8mm,
-             align=center, font=\small, fill=orange!8},
+             align=center, font=\small, fill=white},
   arr/.style={-{Latex[length=2mm]}, thick}
 ]
 \node[box] (in) {输入 $1\times28\times28$};
@@ -232,11 +208,12 @@ BatchNorm 与数据增强的组合使 MLP 的验证准确率从 97.88\% 提升�
 
 \subsubsection{CNN}
 CNN 结构如图~\ref{fig:arch}(b) 与表~\ref{tab:cnn-layers} 所示。其“卷积 + 池化 +
-全连接”的组织方式参考了 LeNet\cite{lecun1998mnist} 与 Kim 的文本分类 CNN
-\cite{kim2014cnn} 的思想。两个卷积块均采用
+全连接”的组织方式参考了 LeNet 与 Kim 的文本分类 CNN
+ 的思想。两个卷积块均采用
 $3\times3$ 卷积、BatchNorm、ReLU 与 $2\times2$ 最大池化，通道数由 32 增至 64；
 随后展平为 3136 维，经 128 维全连接层与 Dropout 后输出 10 类 logits。
 与 MLP 相比，CNN 通过局部感受野与权值共享显著减少了参数量，并保留了二维空间结构。
+\needspace{5\baselineskip}
 参数量按“权重 + 偏置”统计；使用 BatchNorm 时卷积层不设偏置，
 BN 自身的仿射参数计入对应卷积块。MLP 约 53.7 万参数，CNN 约 42.2 万参数，
 后者参数更少但利用了图像的空间局部性。
@@ -380,8 +357,8 @@ MLP，主要错误为 9→4（6 个）、5→3（6 个）、6→1（4 个）、2
 能力更强。
 
 \subsection{错误样本分析}
-图~\ref{fig:errors} 展示了 CNN 在测试集中的部分错误样本（红色标题表示预测
-错误）。这些样本大多存在书写倾斜、笔画断裂、笔画过粗/过细或字形本身接近
+图~\ref{fig:errors} 展示了 CNN 在测试集中的部分错误样本（标题中标出真实与
+预测标签）。这些样本大多存在书写倾斜、笔画断裂、笔画过粗/过细或字形本身接近
 这些问题，例如把 2 看成 7、把 8 看成 3/9/1、把 5 看成 3；部分样本即使
 由人观察也存在歧义。与 MLP 相比，CNN 的错误样本更少，且更多是“难样本”
 而非系统性混淆，说明其学到的特征更具判别力。
@@ -405,7 +382,7 @@ MLP，主要错误为 9→4（6 个）、5→3（6 个）、6→1（4 个）、2
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{fig_mlp_search.pdf}
-\caption{MLP 超参数对比（蓝色为测试准确率，灰色为宏平均 F1；橙色柱为基线）}
+\caption{MLP 超参数对比（深色柱为测试准确率，浅色柱为宏平均 F1）}
 \label{fig:mlp-search}
 \end{figure}
 
@@ -454,7 +431,7 @@ CNN 的对照实验包括：是否使用 BatchNorm、是否使用 Dropout、第�
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{fig_cnn_search.pdf}
-\caption{CNN 结构与训练策略对比（蓝色为测试准确率，灰色为宏平均 F1）}
+\caption{CNN 结构与训练策略对比（深色柱为测试准确率，浅色柱为宏平均 F1）}
 \label{fig:cnn-search}
 \end{figure}
 
@@ -726,10 +703,10 @@ PyTorch 的 \texttt{nn.Linear} 与 \texttt{nn.Conv2d} 默认使用 Kaiming 均�
   \item \textbf{Xavier/Glorot 初始化}：令
         $\mathrm{Var}(W)=2/(\text{fan\_in}+\text{fan\_out})$，
         使前向与反向传播的方差尽量保持稳定，适合 tanh、sigmoid 等饱和激活函数
-        \cite{glorot2010understanding}。
+        。
   \item \textbf{Kaiming/He 初始化}：令 $\mathrm{Var}(W)=2/\text{fan\_in}$
         （本实验按 fan\_out 缩放），针对 ReLU 只保留一半激活值的特性，
-        适合 ReLU 及其变体\cite{he2015delving}。
+        适合 ReLU 及其变体。
   \item \textbf{正交初始化}：使权重矩阵的行（或列）向量正交，
         在方阵情形满足 $W^\top W=I$；它可以保持向量范数并改善深层网络的
         梯度传播，常用于 RNN 与很深的网络。
@@ -756,7 +733,7 @@ ReLU 网络优先 Kaiming/He；tanh/sigmoid 网络优先 Xavier；
 数据、模型与训练策略三个层面观察并抑制过拟合：
 \begin{itemize}
   \item \textbf{Dropout}：训练时以概率 $p$ 随机置零隐藏单元，相当于对大量
-        子网络做集成，迫使特征不依赖少数神经元\cite{srivastava2014dropout}。
+        子网络做集成，迫使特征不依赖少数神经元。
         MLP 中 Dropout=0 时训练
         准确率可达 99.14\%，但验证准确率仅约 97.4\%，测试准确率 97.67\%；
         使用 Dropout=0.2 后测试准确率提升到 98.05\%，说明适度丢弃有效。
@@ -773,7 +750,7 @@ ReLU 网络优先 Kaiming/He；tanh/sigmoid 网络优先 Xavier；
   \item \textbf{早停}：在验证损失不再改善时停止训练并恢复最优权重，
         避免模型继续拟合训练集噪声（见上一小节）。
   \item \textbf{BatchNorm}：通过规范化每层输入，降低内部协变量偏移，
-        允许更大的学习率并有一定正则效果\cite{ioffe2015batch}；MLP 加入 BN 后
+        允许更大的学习率并有一定正则效果；MLP 加入 BN 后
         验证准确率从 97.88\% 提升到 98.28\%。
   \item \textbf{控制模型容量与增加数据}：隐藏层从 512--256 扩大到
         1024--512 后测试准确率反而从 98.05\% 降到 97.70\%，说明在当前
@@ -971,37 +948,6 @@ python scripts/make_tables.py
 \input{../results/tables/table_per_class_mlp.tex}
 \end{table}
 
-\bibliographystyle{plain}
-\begin{thebibliography}{99}
-\bibitem{lecun1998mnist}
-Y.~LeCun, L.~Bottou, Y.~Bengio, and P.~Haffner.
-\newblock Gradient-based learning applied to document recognition.
-\newblock \emph{Proceedings of the IEEE}, 86(11):2278--2324, 1998.
 
-\bibitem{kim2014cnn}
-Y.~Kim.
-\newblock Convolutional neural networks for sentence classification.
-\newblock In \emph{Proceedings of EMNLP}, pages 1746--1751, 2014.
-
-\bibitem{glorot2010understanding}
-X.~Glorot and Y.~Bengio.
-\newblock Understanding the difficulty of training deep feedforward neural networks.
-\newblock In \emph{Proceedings of AISTATS}, pages 249--256, 2010.
-
-\bibitem{he2015delving}
-K.~He, X.~Zhang, S.~Ren, and J.~Sun.
-\newblock Delving deep into rectifiers: Surpassing human-level performance on ImageNet classification.
-\newblock In \emph{Proceedings of ICCV}, pages 1026--1034, 2015.
-
-\bibitem{srivastava2014dropout}
-N.~Srivastava, G.~Hinton, A.~Krizhevsky, I.~Sutskever, and R.~Salakhutdinov.
-\newblock Dropout: A simple way to prevent neural networks from overfitting.
-\newblock \emph{Journal of Machine Learning Research}, 15(1):1929--1958, 2014.
-
-\bibitem{ioffe2015batch}
-S.~Ioffe and C.~Szegedy.
-\newblock Batch normalization: Accelerating deep network training by reducing internal covariate shift.
-\newblock In \emph{Proceedings of ICML}, pages 448--456, 2015.
-\end{thebibliography}
 
 \end{document}

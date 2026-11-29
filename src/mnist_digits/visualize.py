@@ -16,14 +16,14 @@ import numpy as np
 from matplotlib import font_manager
 from matplotlib.ticker import MaxNLocator
 
-# 报告配色：蓝色（训练/MLP）、橙色（验证/CNN）、灰色（基线）
+# 报告配色：黑白灰，便于打印与保持朴素风格
 COLORS = {
-    "blue": "#2F6DB3",
-    "orange": "#E07B39",
-    "green": "#3A8F5C",
-    "red": "#C0392B",
-    "gray": "#7F8C8D",
-    "light_gray": "#D5DBDB",
+    "blue": "#1A1A1A",
+    "orange": "#6B6B6B",
+    "green": "#4D4D4D",
+    "red": "#000000",
+    "gray": "#8C8C8C",
+    "light_gray": "#D9D9D9",
 }
 
 _FONT_READY = False
@@ -106,7 +106,7 @@ def plot_training_curves(
     fig, axes = plt.subplots(1, 2, figsize=(9.2, 3.6))
     ax = axes[0]
     ax.plot(epochs, train_loss, color=COLORS["blue"], label="训练损失")
-    ax.plot(epochs, val_loss, color=COLORS["orange"], label="验证损失")
+    ax.plot(epochs, val_loss, color=COLORS["orange"], linestyle="--", label="验证损失")
     ax.axvline(best_epoch, color=COLORS["gray"], linestyle="--", linewidth=1.0)
     ax.set_xlabel("Epoch")
     ax.set_ylabel("交叉熵损失")
@@ -116,7 +116,7 @@ def plot_training_curves(
 
     ax = axes[1]
     ax.plot(epochs, train_acc, color=COLORS["blue"], label="训练准确率")
-    ax.plot(epochs, val_acc, color=COLORS["orange"], label="验证准确率")
+    ax.plot(epochs, val_acc, color=COLORS["orange"], linestyle="--", label="验证准确率")
     ax.axvline(best_epoch, color=COLORS["gray"], linestyle="--", linewidth=1.0)
     ax.set_xlabel("Epoch")
     ax.set_ylabel("准确率")
@@ -145,7 +145,7 @@ def plot_confusion_matrix(
         class_names = [str(i) for i in range(cm.shape[0])]
 
     fig, ax = plt.subplots(figsize=(6.2, 5.2))
-    im = ax.imshow(cm, cmap="Blues")
+    im = ax.imshow(cm, cmap="Greys")
     ax.set_xticks(range(len(class_names)))
     ax.set_yticks(range(len(class_names)))
     ax.set_xticklabels(class_names)
@@ -217,7 +217,7 @@ def plot_samples(
     max_items: int = 16,
     only_errors: bool = False,
 ) -> None:
-    """展示样本及其真实/预测标签；错误样本用红色标注。"""
+    """展示样本及其真实/预测标签；错误样本用深色边框与标题标注。"""
     setup_style()
     indices = np.arange(len(true_labels))
     if only_errors:
