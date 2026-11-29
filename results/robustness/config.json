@@ -1,0 +1,34 @@
+{
+  "models": [
+    "final_mlp",
+    "final_cnn_noaug",
+    "final_cnn"
+  ],
+  "labels": [
+    "MLP（BN+增强）",
+    "CNN（无增强）",
+    "CNN（增强）"
+  ],
+  "device": "cpu",
+  "checkpoints": {
+    "MLP（BN+增强）": {
+      "hidden_dims": [
+        512,
+        256
+      ],
+      "dropout": 0.2,
+      "activation": "relu",
+      "use_bn": true
+    },
+    "CNN（无增强）": {
+      "width": 32,
+      "dropout": 0.25,
+      "use_bn": true
+    },
+    "CNN（增强）": {
+      "width": 32,
+      "dropout": 0.25,
+      "use_bn": true
+    }
+  }
+}

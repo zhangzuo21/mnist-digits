@@ -1,0 +1,25 @@
+# 虚拟环境与缓存
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.DS_Store
+
+# 数据（体积较大，不纳入版本控制）
+data/
+
+# 模型权重（可用脚本重新训练得到）
+*.pt
+*.pth
+
+# 临时文件
+*.log
+!results/logs/*.log
+
+# LaTeX 中间文件
+report/*.aux
+report/*.out
+report/*.toc
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz

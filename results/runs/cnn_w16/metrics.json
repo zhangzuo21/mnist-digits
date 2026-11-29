@@ -1,0 +1,340 @@
+{
+  "name": "cnn_w16",
+  "group": "cnn",
+  "model": "cnn",
+  "model_kwargs": {
+    "width": 16,
+    "dropout": 0.25,
+    "use_bn": true
+  },
+  "train_config": {
+    "epochs": 10,
+    "batch_size": 128,
+    "lr": 0.001,
+    "weight_decay": 0.0,
+    "optimizer": "adam",
+    "momentum": 0.9,
+    "scheduler": "none",
+    "patience": 3,
+    "min_delta": 0.0001,
+    "seed": 42,
+    "augment": false,
+    "augment_degrees": 10.0,
+    "augment_translate": 0.08,
+    "augment_scale_min": 0.9,
+    "augment_scale_max": 1.1,
+    "num_threads": 0
+  },
+  "init": "default",
+  "params": 206970,
+  "data": {
+    "train_size": 54000,
+    "val_size": 6000,
+    "test_size": 10000,
+    "mean": 0.13073687891823396,
+    "std": 0.3081904023322827
+  },
+  "best_epoch": 4,
+  "epochs_run": 7,
+  "train_time_sec": 72.24955296516418,
+  "best_val_loss": 0.03955496597290039,
+  "best_val_accuracy": 0.9886666666666667,
+  "test": {
+    "accuracy": 0.9899,
+    "macro_precision": 0.989964808366833,
+    "macro_recall": 0.9898327219371851,
+    "macro_f1": 0.9898889824229761,
+    "weighted_f1": 0.9899051579920196,
+    "per_class": [
+      {
+        "class": 0,
+        "precision": 0.9938712972420838,
+        "recall": 0.9928571428571429,
+        "f1": 0.9933639612046963,
+        "support": 980
+      },
+      {
+        "class": 1,
+        "precision": 0.9955947136563876,
+        "recall": 0.9955947136563876,
+        "f1": 0.9955947136563876,
+        "support": 1135
+      },
+      {
+        "class": 2,
+        "precision": 0.9799043062200957,
+        "recall": 0.9922480620155039,
+        "f1": 0.9860375541646605,
+        "support": 1032
+      },
+      {
+        "class": 3,
+        "precision": 0.9940652818991098,
+        "recall": 0.995049504950495,
+        "f1": 0.9945571499257794,
+        "support": 1010
+      },
+      {
+        "class": 4,
+        "precision": 0.9969199178644764,
+        "recall": 0.9887983706720977,
+        "f1": 0.9928425357873211,
+        "support": 982
+      },
+      {
+        "class": 5,
+        "precision": 0.9932432432432432,
+        "recall": 0.9887892376681614,
+        "f1": 0.9910112359550561,
+        "support": 892
+      },
+      {
+        "class": 6,
+        "precision": 0.9947643979057592,
+        "recall": 0.9916492693110647,
+        "f1": 0.9932043910088866,
+        "support": 958
+      },
+      {
+        "class": 7,
+        "precision": 0.9872549019607844,
+        "recall": 0.9795719844357976,
+        "f1": 0.9833984375,
+        "support": 1028
+      },
+      {
+        "class": 8,
+        "precision": 0.9856410256410256,
+        "recall": 0.9866529774127311,
+        "f1": 0.9861467419189328,
+        "support": 974
+      },
+      {
+        "class": 9,
+        "precision": 0.9783889980353635,
+        "recall": 0.9871159563924677,
+        "f1": 0.9827331031080414,
+        "support": 1009
+      }
+    ],
+    "confusion_matrix": [
+      [
+        973,
+        0,
+        2,
+        0,
+        0,
+        1,
+        1,
+        1,
+        2,
+        0
+      ],
+      [
+        0,
+        1130,
+        3,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        1024,
+        0,
+        0,
+        0,
+        0,
+        6,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        2,
+        1005,
+        0,
+        1,
+        0,
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        971,
+        0,
+        0,
+        0,
+        2,
+        9
+      ],
+      [
+        1,
+        0,
+        0,
+        3,
+        0,
+        882,
+        3,
+        0,
+        1,
+        2
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        1,
+        1,
+        950,
+        0,
+        2,
+        0
+      ],
+      [
+        0,
+        2,
+        10,
+        0,
+        0,
+        1,
+        0,
+        1007,
+        1,
+        7
+      ],
+      [
+        1,
+        0,
+        4,
+        2,
+        0,
+        0,
+        0,
+        2,
+        961,
+        4
+      ],
+      [
+        1,
+        1,
+        0,
+        1,
+        2,
+        2,
+        0,
+        3,
+        3,
+        996
+      ]
+    ],
+    "loss": 0.02856406066417694
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.1987516186689889,
+      "train_accuracy": 0.9396851851851852,
+      "val_loss": 0.06534532419840494,
+      "val_accuracy": 0.9801666666666666,
+      "lr": 0.001,
+      "epoch_time_sec": 9.904812097549438
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.06452549518368862,
+      "train_accuracy": 0.980574074074074,
+      "val_loss": 0.04767716185251872,
+      "val_accuracy": 0.9863333333333333,
+      "lr": 0.001,
+      "epoch_time_sec": 11.547644138336182
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.04868898833901794,
+      "train_accuracy": 0.985,
+      "val_loss": 0.051651435534159344,
+      "val_accuracy": 0.9853333333333333,
+      "lr": 0.001,
+      "epoch_time_sec": 9.991089105606079
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.03779058893963143,
+      "train_accuracy": 0.9884444444444445,
+      "val_loss": 0.03955496597290039,
+      "val_accuracy": 0.9886666666666667,
+      "lr": 0.001,
+      "epoch_time_sec": 10.107574939727783
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.032130257275093485,
+      "train_accuracy": 0.989574074074074,
+      "val_loss": 0.04627784872055054,
+      "val_accuracy": 0.9868333333333333,
+      "lr": 0.001,
+      "epoch_time_sec": 10.18923282623291
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.027736349215110142,
+      "train_accuracy": 0.9912037037037037,
+      "val_loss": 0.05099291658401489,
+      "val_accuracy": 0.9841666666666666,
+      "lr": 0.001,
+      "epoch_time_sec": 9.932422876358032
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.02491682343157353,
+      "train_accuracy": 0.9917037037037038,
+      "val_loss": 0.046831071535746255,
+      "val_accuracy": 0.9848333333333333,
+      "lr": 0.001,
+      "epoch_time_sec": 10.57447600364685
+    }
+  ],
+  "summary": {
+    "name": "cnn_w16",
+    "group": "cnn",
+    "model": "cnn",
+    "params": 206970,
+    "hidden_dims": "",
+    "width": 16,
+    "dropout": 0.25,
+    "activation": "",
+    "use_bn": true,
+    "init": "default",
+    "optimizer": "adam",
+    "lr": 0.001,
+    "batch_size": 128,
+    "weight_decay": 0.0,
+    "augment": false,
+    "epochs_config": 10,
+    "patience": 3,
+    "epochs_run": 7,
+    "best_epoch": 4,
+    "train_time_sec": 72.24955296516418,
+    "best_val_loss": 0.03955496597290039,
+    "best_val_accuracy": 0.9886666666666667,
+    "test_loss": 0.02856406066417694,
+    "test_accuracy": 0.9899,
+    "test_macro_f1": 0.9898889824229761,
+    "test_weighted_f1": 0.9899051579920196,
+    "train_size": 54000,
+    "val_size": 6000,
+    "test_size": 10000
+  }
+}

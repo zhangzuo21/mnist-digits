@@ -1,0 +1,78 @@
+加载 MLP（BN+增强） <- results/runs/final_mlp/checkpoint.pt
+加载 CNN（无增强） <- results/runs/final_cnn_noaug/checkpoint.pt
+加载 CNN（增强） <- results/runs/final_cnn/checkpoint.pt
+
+=== 扰动鲁棒性 ===
+      MLP（BN+增强） | 旋转       10.0 | acc 0.9830
+        CNN（无增强） | 旋转       10.0 | acc 0.9832
+         CNN（增强） | 旋转       10.0 | acc 0.9902
+      MLP（BN+增强） | 旋转       20.0 | acc 0.9483
+        CNN（无增强） | 旋转       20.0 | acc 0.9338
+         CNN（增强） | 旋转       20.0 | acc 0.9693
+      MLP（BN+增强） | 旋转       30.0 | acc 0.8305
+        CNN（无增强） | 旋转       30.0 | acc 0.7931
+         CNN（增强） | 旋转       30.0 | acc 0.8780
+      MLP（BN+增强） | 缩放        0.9 | acc 0.9694
+        CNN（无增强） | 缩放        0.9 | acc 0.9861
+         CNN（增强） | 缩放        0.9 | acc 0.9892
+      MLP（BN+增强） | 缩放        0.8 | acc 0.9292
+        CNN（无增强） | 缩放        0.8 | acc 0.9785
+         CNN（增强） | 缩放        0.8 | acc 0.9816
+      MLP（BN+增强） | 缩放        0.7 | acc 0.8208
+        CNN（无增强） | 缩放        0.7 | acc 0.9487
+         CNN（增强） | 缩放        0.7 | acc 0.9575
+      MLP（BN+增强） | 平移        1.0 | acc 0.9851
+        CNN（无增强） | 平移        1.0 | acc 0.9791
+         CNN（增强） | 平移        1.0 | acc 0.9935
+      MLP（BN+增强） | 平移        2.0 | acc 0.9662
+        CNN（无增强） | 平移        2.0 | acc 0.8607
+         CNN（增强） | 平移        2.0 | acc 0.9899
+      MLP（BN+增强） | 平移        4.0 | acc 0.3720
+        CNN（无增强） | 平移        4.0 | acc 0.1923
+         CNN（增强） | 平移        4.0 | acc 0.8372
+      MLP（BN+增强） | 高斯噪声      0.1 | acc 0.8503
+        CNN（无增强） | 高斯噪声      0.1 | acc 0.9895
+         CNN（增强） | 高斯噪声      0.1 | acc 0.9914
+      MLP（BN+增强） | 高斯噪声      0.2 | acc 0.4777
+        CNN（无增强） | 高斯噪声      0.2 | acc 0.9812
+         CNN（增强） | 高斯噪声      0.2 | acc 0.8044
+      MLP（BN+增强） | 高斯噪声      0.3 | acc 0.3230
+        CNN（无增强） | 高斯噪声      0.3 | acc 0.9244
+         CNN（增强） | 高斯噪声      0.3 | acc 0.2611
+      MLP（BN+增强） | 高斯模糊      0.5 | acc 0.9875
+        CNN（无增强） | 高斯模糊      0.5 | acc 0.9903
+         CNN（增强） | 高斯模糊      0.5 | acc 0.9930
+      MLP（BN+增强） | 高斯模糊      1.0 | acc 0.9526
+        CNN（无增强） | 高斯模糊      1.0 | acc 0.9774
+         CNN（增强） | 高斯模糊      1.0 | acc 0.9825
+      MLP（BN+增强） | 高斯模糊      1.5 | acc 0.7814
+        CNN（无增强） | 高斯模糊      1.5 | acc 0.9502
+         CNN（增强） | 高斯模糊      1.5 | acc 0.9506
+      MLP（BN+增强） | 笔画变粗      1.0 | acc 0.9158
+        CNN（无增强） | 笔画变粗      1.0 | acc 0.9563
+         CNN（增强） | 笔画变粗      1.0 | acc 0.9639
+      MLP（BN+增强） | 笔画变细      1.0 | acc 0.4036
+        CNN（无增强） | 笔画变细      1.0 | acc 0.5380
+         CNN（增强） | 笔画变细      1.0 | acc 0.3987
+      MLP（BN+增强） | 笔画变粗      2.0 | acc 0.5294
+        CNN（无增强） | 笔画变粗      2.0 | acc 0.7821
+         CNN（增强） | 笔画变粗      2.0 | acc 0.6949
+      MLP（BN+增强） | 笔画变细      2.0 | acc 0.1212
+        CNN（无增强） | 笔画变细      2.0 | acc 0.1405
+         CNN（增强） | 笔画变细      2.0 | acc 0.1164
+      MLP（BN+增强） | 旋转+噪声     1.0 | acc 0.4242
+        CNN（无增强） | 旋转+噪声     1.0 | acc 0.9325
+         CNN（增强） | 旋转+噪声     1.0 | acc 0.5999
+已保存 results/robustness/perturbations.csv
+
+=== 外部数据 ===
+MNIST 测试集          | MLP（BN+增强） | acc 0.9876 | F1 0.9875
+MNIST 测试集          | CNN（无增强）   | acc 0.9911 | F1 0.9910
+MNIST 测试集          | CNN（增强）    | acc 0.9943 | F1 0.9943
+UCI 手写数字           | MLP（BN+增强） | acc 0.8197 | F1 0.8034
+UCI 手写数字           | CNN（无增强）   | acc 0.9366 | F1 0.9362
+UCI 手写数字           | CNN（增强）    | acc 0.8848 | F1 0.8806
+手写风格字体             | MLP（BN+增强） | acc 0.8771 | F1 0.8768
+手写风格字体             | CNN（无增强）   | acc 0.8938 | F1 0.8916
+手写风格字体             | CNN（增强）    | acc 0.9667 | F1 0.9668
+已保存 results/robustness/external.csv

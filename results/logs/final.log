@@ -1,0 +1,98 @@
+按验证集准确率选择：
+  MLP        <- mlp_bn_aug         val=0.9868 test=0.9876
+  CNN        <- cnn_aug_long       val=0.9942 test=0.9943
+  CNN(无增强)   <- cnn_fixed15        val=0.9903 test=0.9911
+
+=== 实验 final_mlp | 模型 mlp | 设备 cpu ===
+模型参数: {'hidden_dims': (512, 256), 'dropout': 0.2, 'activation': 'relu', 'use_bn': True}
+训练参数: {'epochs': 20, 'batch_size': 128, 'lr': 0.001, 'weight_decay': 0.0, 'patience': 5, 'augment': True, 'restore_best': True, 'seed': 42}
+Epoch 01/20 | train loss 0.5300 acc 0.8351 | val loss 0.1517 acc 0.9540 | 1.4s *
+Epoch 02/20 | train loss 0.2654 acc 0.9173 | val loss 0.1270 acc 0.9637 | 1.4s *
+Epoch 03/20 | train loss 0.2204 acc 0.9305 | val loss 0.0988 acc 0.9703 | 1.3s *
+Epoch 04/20 | train loss 0.1938 acc 0.9374 | val loss 0.0971 acc 0.9702 | 1.3s *
+Epoch 05/20 | train loss 0.1786 acc 0.9441 | val loss 0.0863 acc 0.9748 | 1.4s *
+Epoch 06/20 | train loss 0.1604 acc 0.9497 | val loss 0.0659 acc 0.9815 | 1.4s *
+Epoch 07/20 | train loss 0.1499 acc 0.9528 | val loss 0.0672 acc 0.9787 | 1.3s
+Epoch 08/20 | train loss 0.1433 acc 0.9554 | val loss 0.0704 acc 0.9802 | 1.3s
+Epoch 09/20 | train loss 0.1383 acc 0.9569 | val loss 0.0658 acc 0.9803 | 1.4s
+Epoch 10/20 | train loss 0.1325 acc 0.9582 | val loss 0.0672 acc 0.9787 | 1.4s
+Epoch 11/20 | train loss 0.1302 acc 0.9589 | val loss 0.0562 acc 0.9847 | 1.3s *
+Epoch 12/20 | train loss 0.1255 acc 0.9609 | val loss 0.0609 acc 0.9832 | 1.3s
+Epoch 13/20 | train loss 0.1216 acc 0.9609 | val loss 0.0570 acc 0.9837 | 1.3s
+Epoch 14/20 | train loss 0.1190 acc 0.9620 | val loss 0.0562 acc 0.9820 | 1.4s
+Epoch 15/20 | train loss 0.1146 acc 0.9632 | val loss 0.0537 acc 0.9835 | 1.3s *
+Epoch 16/20 | train loss 0.1109 acc 0.9648 | val loss 0.0490 acc 0.9848 | 1.3s *
+Epoch 17/20 | train loss 0.1070 acc 0.9666 | val loss 0.0509 acc 0.9830 | 1.3s
+Epoch 18/20 | train loss 0.1044 acc 0.9661 | val loss 0.0547 acc 0.9838 | 1.3s
+Epoch 19/20 | train loss 0.1098 acc 0.9649 | val loss 0.0482 acc 0.9862 | 1.3s *
+Epoch 20/20 | train loss 0.0962 acc 0.9697 | val loss 0.0438 acc 0.9868 | 1.3s *
+训练完成：最佳 epoch 20，验证损失 0.0438，验证准确率 0.9868，总耗时 27.0s
+测试结果：accuracy 0.9876 | macro-F1 0.9875 | weighted-F1 0.9876
+
+=== 实验 final_cnn | 模型 cnn | 设备 cpu ===
+模型参数: {'width': 32, 'dropout': 0.25, 'use_bn': True}
+训练参数: {'epochs': 20, 'batch_size': 128, 'lr': 0.001, 'weight_decay': 0.0, 'patience': 6, 'augment': True, 'restore_best': True, 'seed': 42}
+Epoch 01/20 | train loss 0.3683 acc 0.8842 | val loss 0.0760 acc 0.9775 | 15.1s *
+Epoch 02/20 | train loss 0.1414 acc 0.9558 | val loss 0.0464 acc 0.9865 | 15.0s *
+Epoch 03/20 | train loss 0.1123 acc 0.9656 | val loss 0.0430 acc 0.9878 | 15.0s *
+Epoch 04/20 | train loss 0.0986 acc 0.9683 | val loss 0.0401 acc 0.9878 | 15.1s *
+Epoch 05/20 | train loss 0.0852 acc 0.9735 | val loss 0.0384 acc 0.9883 | 15.0s *
+Epoch 06/20 | train loss 0.0800 acc 0.9752 | val loss 0.0480 acc 0.9862 | 15.0s
+Epoch 07/20 | train loss 0.0793 acc 0.9753 | val loss 0.0338 acc 0.9897 | 15.0s *
+Epoch 08/20 | train loss 0.0698 acc 0.9779 | val loss 0.0331 acc 0.9895 | 15.0s *
+Epoch 09/20 | train loss 0.0690 acc 0.9788 | val loss 0.0290 acc 0.9917 | 15.1s *
+Epoch 10/20 | train loss 0.0613 acc 0.9816 | val loss 0.0314 acc 0.9902 | 15.1s
+Epoch 11/20 | train loss 0.0637 acc 0.9805 | val loss 0.0378 acc 0.9875 | 17.0s
+Epoch 12/20 | train loss 0.0638 acc 0.9807 | val loss 0.0328 acc 0.9910 | 15.4s
+Epoch 13/20 | train loss 0.0578 acc 0.9820 | val loss 0.0280 acc 0.9920 | 15.3s *
+Epoch 14/20 | train loss 0.0548 acc 0.9833 | val loss 0.0231 acc 0.9928 | 15.5s *
+Epoch 15/20 | train loss 0.0539 acc 0.9823 | val loss 0.0254 acc 0.9922 | 15.4s
+Epoch 16/20 | train loss 0.0510 acc 0.9842 | val loss 0.0293 acc 0.9905 | 15.3s
+Epoch 17/20 | train loss 0.0507 acc 0.9849 | val loss 0.0245 acc 0.9923 | 15.2s
+Epoch 18/20 | train loss 0.0516 acc 0.9845 | val loss 0.0245 acc 0.9920 | 15.3s
+Epoch 19/20 | train loss 0.0466 acc 0.9859 | val loss 0.0221 acc 0.9942 | 15.2s *
+Epoch 20/20 | train loss 0.0451 acc 0.9859 | val loss 0.0237 acc 0.9925 | 15.2s
+训练完成：最佳 epoch 19，验证损失 0.0221，验证准确率 0.9942，总耗时 305.4s
+测试结果：accuracy 0.9943 | macro-F1 0.9943 | weighted-F1 0.9943
+
+=== 实验 final_cnn_noaug | 模型 cnn | 设备 cpu ===
+模型参数: {'width': 32, 'dropout': 0.25, 'use_bn': True}
+训练参数: {'epochs': 15, 'batch_size': 128, 'lr': 0.001, 'weight_decay': 0.0, 'patience': 15, 'augment': False, 'restore_best': False, 'seed': 42}
+Epoch 01/15 | train loss 0.1779 acc 0.9457 | val loss 0.0612 acc 0.9812 | 15.0s *
+Epoch 02/15 | train loss 0.0587 acc 0.9820 | val loss 0.0489 acc 0.9858 | 15.0s *
+Epoch 03/15 | train loss 0.0478 acc 0.9854 | val loss 0.0559 acc 0.9843 | 15.3s
+Epoch 04/15 | train loss 0.0386 acc 0.9878 | val loss 0.0396 acc 0.9887 | 15.1s *
+Epoch 05/15 | train loss 0.0310 acc 0.9899 | val loss 0.0457 acc 0.9883 | 14.9s
+Epoch 06/15 | train loss 0.0268 acc 0.9914 | val loss 0.0445 acc 0.9892 | 15.0s
+Epoch 07/15 | train loss 0.0254 acc 0.9919 | val loss 0.0392 acc 0.9885 | 14.8s *
+Epoch 08/15 | train loss 0.0236 acc 0.9921 | val loss 0.0431 acc 0.9880 | 15.3s
+Epoch 09/15 | train loss 0.0182 acc 0.9942 | val loss 0.0435 acc 0.9885 | 15.0s
+Epoch 10/15 | train loss 0.0181 acc 0.9940 | val loss 0.0535 acc 0.9880 | 15.2s
+Epoch 11/15 | train loss 0.0154 acc 0.9950 | val loss 0.0526 acc 0.9872 | 14.9s
+Epoch 12/15 | train loss 0.0166 acc 0.9945 | val loss 0.0586 acc 0.9870 | 15.0s
+Epoch 13/15 | train loss 0.0148 acc 0.9952 | val loss 0.0493 acc 0.9892 | 14.9s
+Epoch 14/15 | train loss 0.0123 acc 0.9956 | val loss 0.0432 acc 0.9905 | 15.0s
+Epoch 15/15 | train loss 0.0107 acc 0.9961 | val loss 0.0502 acc 0.9903 | 14.8s
+训练完成：最佳 epoch 7，验证损失 0.0392，验证准确率 0.9885，总耗时 225.2s
+测试结果：accuracy 0.9911 | macro-F1 0.9910 | weighted-F1 0.9911
+
+=== 实验 final_linear | 模型 linear | 设备 cpu ===
+模型参数: {}
+训练参数: {'epochs': 15, 'batch_size': 128, 'lr': 0.001, 'patience': 15, 'seed': 42}
+Epoch 01/15 | train loss 0.4486 acc 0.8738 | val loss 0.3279 acc 0.9070 | 0.3s *
+Epoch 02/15 | train loss 0.3016 acc 0.9140 | val loss 0.3071 acc 0.9137 | 0.3s *
+Epoch 03/15 | train loss 0.2837 acc 0.9196 | val loss 0.3033 acc 0.9163 | 0.3s *
+Epoch 04/15 | train loss 0.2751 acc 0.9218 | val loss 0.2996 acc 0.9175 | 0.3s *
+Epoch 05/15 | train loss 0.2698 acc 0.9239 | val loss 0.3054 acc 0.9152 | 0.3s
+Epoch 06/15 | train loss 0.2660 acc 0.9253 | val loss 0.2963 acc 0.9178 | 0.3s *
+Epoch 07/15 | train loss 0.2622 acc 0.9263 | val loss 0.2979 acc 0.9207 | 0.3s
+Epoch 08/15 | train loss 0.2593 acc 0.9274 | val loss 0.3026 acc 0.9185 | 0.3s
+Epoch 09/15 | train loss 0.2572 acc 0.9278 | val loss 0.3059 acc 0.9177 | 0.3s
+Epoch 10/15 | train loss 0.2560 acc 0.9277 | val loss 0.3017 acc 0.9205 | 0.3s
+Epoch 11/15 | train loss 0.2547 acc 0.9283 | val loss 0.2999 acc 0.9183 | 0.3s
+Epoch 12/15 | train loss 0.2534 acc 0.9298 | val loss 0.2942 acc 0.9235 | 0.3s *
+Epoch 13/15 | train loss 0.2515 acc 0.9293 | val loss 0.2955 acc 0.9202 | 0.3s
+Epoch 14/15 | train loss 0.2493 acc 0.9306 | val loss 0.2978 acc 0.9223 | 0.3s
+Epoch 15/15 | train loss 0.2488 acc 0.9306 | val loss 0.3007 acc 0.9218 | 0.3s
+训练完成：最佳 epoch 12，验证损失 0.2942，验证准确率 0.9235，总耗时 4.0s
+测试结果：accuracy 0.9234 | macro-F1 0.9222 | weighted-F1 0.9232

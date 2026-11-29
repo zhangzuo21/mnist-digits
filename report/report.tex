@@ -1,0 +1,1007 @@
+\documentclass[11pt,a4paper,fontset=mac]{ctexart}
+
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,longtable,multirow,array}
+\usepackage{graphicx,subcaption}
+\usepackage{placeins}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,shapes.geometric}
+\usepackage{xcolor}
+\usepackage{caption}
+\captionsetup{font=small,labelsep=quad}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small MNIST 手写数字识别实验报告}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\graphicspath{{../results/figures/}}
+
+\linespread{1.12}
+\setlength{\parskip}{0.25em}
+\setlength{\emergencystretch}{2em}
+\setlist[itemize]{leftmargin=1.6em,itemsep=0.15em,topsep=0.3em}
+\setlist[enumerate]{leftmargin=1.8em,itemsep=0.2em,topsep=0.3em}
+
+\title{\bfseries MNIST 手写数字识别实验报告\\[0.4em]
+\large 基于 MLP 与 CNN 的对比研究}
+\author{}
+\date{2026 年 11 月}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{3.2cm}
+  {\Huge\bfseries MNIST 手写数字识别实验报告\par}
+  \vspace{1.0cm}
+  {\Large 基于 MLP 与 CNN 的对比研究\par}
+  \vspace{2.4cm}
+  {\large 课程实验\par}
+  \vfill
+  {\large 2026 年 11 月\par}
+  \vspace{1.0cm}
+\end{titlepage}
+
+\pagenumbering{Roman}
+\tableofcontents
+\newpage
+\pagenumbering{arabic}
+
+\begin{abstract}
+本文使用 PyTorch 在 MNIST 手写数字数据集上实现了 softmax 线性分类器、多层感知机
+（MLP）和卷积神经网络（CNN），并系统比较了模型结构、超参数、训练策略与鲁棒性。
+实验将官方 60{,}000 张训练集分层划分为 54{,}000 张训练样本与 6{,}000 张验证样本，
+官方 10{,}000 张测试集仅用于最终评估。MLP 通过隐藏层宽度、Dropout、学习率、
+批大小、激活函数、BatchNorm、初始化方法与数据增强的对比实验确定较优配置；
+CNN 则比较了 BatchNorm、Dropout、通道宽度、学习率、数据增强与训练轮数的影响。
+最终模型在测试集上取得了 98.76\%（MLP）与 99.43\%（CNN）的准确率。此外，本文通过旋转、缩放、平移、
+噪声、模糊、笔画粗细等可控扰动，以及 UCI 手写数字和手写风格字体渲染数据，
+评估了模型的分布外鲁棒性。实验表明，CNN 凭借局部连接与权值共享的归纳偏置，
+在准确率、参数效率和多数扰动下的鲁棒性上均优于 MLP；数据增强对几何变换
+有效，但并非对所有噪声类型都有益。
+
+\vspace{0.6em}
+\noindent\textbf{关键词：} MNIST；手写数字识别；多层感知机；卷积神经网络；超参数；鲁棒性
+\end{abstract}
+
+\newpage
+
+\section{任务与数据}
+
+\subsection{任务描述}
+手写数字识别是计算机视觉与模式识别中的经典分类问题。给定一张 $28\times28$ 的
+单通道灰度图像，模型需要判断其中书写的数字类别 $y\in\{0,1,\dots,9\}$。
+本实验要求使用 PyTorch 分别实现 MLP 与 CNN，比较二者效果并分析原因，
+同时完成数据加载、预处理、模型构建、训练、验证、测试评估与结果可视化。
+
+\subsection{MNIST 数据集}
+MNIST 由 LeCun 等人整理，包含 70{,}000 张手写数字图像\cite{lecun1998mnist}。
+数据集规模与划分如下：
+\begin{itemize}
+  \item 图像尺寸：$28\times28$，单通道灰度，像素值 $0$--$255$；
+  \item 类别数：10 类（数字 0--9）；
+  \item 官方训练集：60{,}000 张；官方测试集：10{,}000 张。
+\end{itemize}
+
+实验中从官方训练集中\emph{分层}抽取 10\%（6{,}000 张）作为验证集，其余
+54{,}000 张用于训练；官方测试集 10{,}000 张完全留作最终评估，
+不参与超参数选择或早停，以避免测试集信息泄漏。
+
+\subsection{评价指标}
+记测试集大小为 $N$，真实标签为 $y_i$，预测标签为 $\hat y_i$，则
+\begin{equation}
+  \mathrm{Accuracy}=\frac{1}{N}\sum_{i=1}^{N}\mathbb{1}\left[\hat y_i=y_i\right].
+\end{equation}
+对每个类别 $c$，定义
+\begin{equation}
+  P_c=\frac{TP_c}{TP_c+FP_c},\qquad
+  R_c=\frac{TP_c}{TP_c+FN_c},\qquad
+  F_c=\frac{2P_cR_c}{P_c+R_c},
+\end{equation}
+其中 $TP_c,FP_c,FN_c$ 分别为类别 $c$ 的真正例、假正例与假反例数。
+本文报告宏平均 F1（10 个类别 $F_c$ 的算术平均）与按样本数加权的 F1，
+并给出逐类 Precision/Recall/F1 与混淆矩阵。
+
+\section{实验方法}
+
+\subsection{总体流程}
+实验流程如图~\ref{fig:flow} 所示。数据准备阶段完成 IDX 文件解析、分层划分与
+归一化；模型构建阶段分别实例化线性分类器、MLP 与 CNN；训练阶段每个 epoch
+在训练集上更新参数，并在验证集上计算损失与准确率；若验证损失连续若干轮不再
+改善则触发早停，并恢复验证损失最低的权重；最后在测试集上计算 Accuracy、
+F1 与混淆矩阵，并生成图表。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  node distance=7mm,
+  stage/.style={draw, rounded corners=3pt, minimum width=3.26cm, minimum height=1.55cm,
+                align=center, fill=blue!5, font=\small, inner sep=3pt},
+  arr/.style={-{Latex[length=2.4mm]}, thick}
+]
+\node[stage] (data) {\textbf{数据准备}\\IDX 加载\\54k/6k/10k 分层划分\\训练集统计量归一化};
+\node[stage, right=of data] (model) {\textbf{模型构建}\\逻辑回归 / MLP / CNN\\权重初始化\\参数量统计};
+\node[stage, right=of model] (train) {\textbf{训练与验证}\\交叉熵 + Adam\\逐 epoch 验证\\早停并恢复最优权重};
+\node[stage, right=of train] (eval) {\textbf{测试与可视化}\\Accuracy / F1\\混淆矩阵与错误样本\\超参数对比图};
+\draw[arr] (data) -- (model);
+\draw[arr] (model) -- (train);
+\draw[arr] (train) -- (eval);
+\end{tikzpicture}
+\caption{实验总体流程图（自绘）}
+\label{fig:flow}
+\end{figure}
+
+\subsection{数据预处理}
+训练集图像先由 uint8 转为 float，并除以 255 缩放到 $[0,1]$，再使用训练集
+统计量做标准化：
+\begin{equation}
+  \tilde x=\frac{x/255-\mu}{\sigma},\qquad \mu=0.1307,\ \sigma=0.3082,
+\end{equation}
+其中 $\mu,\sigma$ 仅由 54{,}000 张训练样本计算，验证集与测试集复用同一组参数。
+标准化使各像素尺度一致，有利于梯度下降稳定收敛。
+
+对于 CNN 与最终选出的 MLP，训练时额外使用随机仿射变换做数据增强：旋转角度在
+$[-10^\circ,10^\circ]$ 均匀采样，水平/垂直平移比例在 $[-8\%,8\%]$ 采样，
+缩放比例在 $[0.9,1.1]$ 采样，空白区域填 0。验证与测试阶段不做增强。
+为分析增强的作用，第~\ref{sec:mlp-params} 节保留了不增强的对照实验。
+
+\subsection{模型结构}
+
+\subsubsection{MLP}
+MLP 将 $28\times28$ 图像展平为 784 维向量，经过两个全连接隐藏层后输出 10 类
+logits。最终选出的结构如图~\ref{fig:arch}(a) 与表~\ref{tab:mlp-layers} 所示：
+隐藏层依次使用全连接、BatchNorm、ReLU 激活与 Dropout（概率 0.2），输出层
+配合 softmax 得到类别概率。训练时对输入使用与 CNN 相同的随机仿射增强；
+BatchNorm 与数据增强的组合使 MLP 的验证准确率从 97.88\% 提升到 98.68\%。
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\begin{tikzpicture}[baseline=(current bounding box.north),
+  node distance=5mm,
+  box/.style={draw, rounded corners=2pt, minimum width=6.3cm, minimum height=8mm,
+              align=center, font=\small, fill=blue!5},
+  op/.style={draw, rounded corners=2pt, minimum width=6.3cm, minimum height=8mm,
+             align=center, font=\small, fill=orange!8},
+  arr/.style={-{Latex[length=2mm]}, thick}
+]
+\node[box] (in) {输入 $1\times28\times28$（Flatten 为 784）};
+\node[box, below=of in] (h1) {FC 784$\to$512 + BN + ReLU + Dropout(0.2)};
+\node[box, below=of h1] (h2) {FC 512$\to$256 + BN + ReLU + Dropout(0.2)};
+\node[op, below=of h2] (out) {FC 256$\to$10 + Softmax};
+\draw[arr] (in)--(h1); \draw[arr] (h1)--(h2); \draw[arr] (h2)--(out);
+\end{tikzpicture}
+\subcaption{MLP 结构}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\begin{tikzpicture}[baseline=(current bounding box.north),
+  node distance=4.5mm,
+  box/.style={draw, rounded corners=2pt, minimum width=6.3cm, minimum height=8mm,
+              align=center, font=\small, fill=blue!5},
+  op/.style={draw, rounded corners=2pt, minimum width=6.3cm, minimum height=8mm,
+             align=center, font=\small, fill=orange!8},
+  arr/.style={-{Latex[length=2mm]}, thick}
+]
+\node[box] (in) {输入 $1\times28\times28$};
+\node[box, below=of in] (c1) {Conv3$\times$3(1$\to$32)+BN+ReLU\\MaxPool $\Rightarrow 32\times14\times14$};
+\node[box, below=of c1] (c2) {Conv3$\times$3(32$\to$64)+BN+ReLU\\MaxPool $\Rightarrow 64\times7\times7$};
+\node[box, below=of c2] (flat) {Flatten $\Rightarrow 3136$};
+\node[box, below=of flat] (fc) {FC 3136$\to$128 + ReLU + Dropout(0.25)};
+\node[op, below=of fc] (out) {FC 128$\to$10 + Softmax};
+\draw[arr] (in)--(c1); \draw[arr] (c1)--(c2);
+\draw[arr] (c2)--(flat); \draw[arr] (flat)--(fc); \draw[arr] (fc)--(out);
+\end{tikzpicture}
+\subcaption{CNN 结构}
+\end{minipage}
+\caption{两个模型的结构示意图（自绘，图中 BN 表示 BatchNorm）}
+\label{fig:arch}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{MLP 各层配置（最终模型，含 BatchNorm，参数量 537{,}354）}
+\label{tab:mlp-layers}
+\begin{tabular}{llll}
+\toprule
+层 & 配置 & 输出尺寸 & 参数量 \\
+\midrule
+输入 & 展平 & 784 & -- \\
+隐藏层 1 & FC 784$\to$512 & 512 & 401{,}920 \\
+           & BatchNorm 512 & 512 & 1{,}024 \\
+           & ReLU，Dropout 0.2 & 512 & -- \\
+隐藏层 2 & FC 512$\to$256 & 256 & 131{,}328 \\
+           & BatchNorm 256 & 256 & 512 \\
+           & ReLU，Dropout 0.2 & 256 & -- \\
+输出层 & FC 256$\to$10，Softmax & 10 & 2{,}570 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{CNN}
+CNN 结构如图~\ref{fig:arch}(b) 与表~\ref{tab:cnn-layers} 所示。其“卷积 + 池化 +
+全连接”的组织方式参考了 LeNet\cite{lecun1998mnist} 与 Kim 的文本分类 CNN
+\cite{kim2014cnn} 的思想。两个卷积块均采用
+$3\times3$ 卷积、BatchNorm、ReLU 与 $2\times2$ 最大池化，通道数由 32 增至 64；
+随后展平为 3136 维，经 128 维全连接层与 Dropout 后输出 10 类 logits。
+与 MLP 相比，CNN 通过局部感受野与权值共享显著减少了参数量，并保留了二维空间结构。
+参数量按“权重 + 偏置”统计；使用 BatchNorm 时卷积层不设偏置，
+BN 自身的仿射参数计入对应卷积块。MLP 约 53.7 万参数，CNN 约 42.2 万参数，
+后者参数更少但利用了图像的空间局部性。
+
+\begin{table}[htbp]
+\centering
+\caption{CNN 各层配置（基线模型，参数量 421{,}738）}
+\label{tab:cnn-layers}
+\begin{tabular}{llll}
+\toprule
+层 & 配置 & 输出尺寸 & 参数量 \\
+\midrule
+输入 & 灰度图像 & $1\times28\times28$ & -- \\
+卷积块 1 & Conv $3\times3$，32 通道，BN，ReLU，MaxPool & $32\times14\times14$ & 352 \\
+卷积块 2 & Conv $3\times3$，64 通道，BN，ReLU，MaxPool & $64\times7\times7$ & 18{,}560 \\
+展平 & -- & 3136 & -- \\
+全连接 1 & FC 3136$\to$128，ReLU，Dropout 0.25 & 128 & 401{,}536 \\
+输出层 & FC 128$\to$10，Softmax & 10 & 1{,}290 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{线性基线}
+为提供额外对照，本文还实现了 softmax 线性分类器：将图像展平为 784 维后
+直接接一个 $784\times10$ 的全连接层（7{,}850 个参数）。它等价于多分类逻辑回归，
+用于衡量“无隐藏层、无卷积”时的性能下界。
+
+\subsection{训练策略}
+除非特别说明，训练采用以下默认设置：
+\begin{itemize}
+  \item 损失函数：交叉熵损失；
+  \item 优化器：Adam，初始学习率 $10^{-3}$，权重衰减 0；
+  \item 批大小：128；最大训练轮数：15（部分对照实验为 10 或 20）；
+  \item 早停：监控验证集交叉熵损失，耐心值 4，最小改善量 $10^{-4}$；
+        触发早停后恢复验证损失最低的模型参数；
+  \item 随机种子：42，固定数据划分与参数初始化，保证结果可重复。
+\end{itemize}
+
+BatchNorm 在训练时使用当前 batch 的均值/方差，在验证与测试时使用滑动平均统计量。
+Dropout 仅在训练时启用。所有实验在 Apple M3 CPU 上完成（PyTorch 2.15）。
+
+\paragraph{训练与评估步骤。}
+\begin{enumerate}
+  \item 解析四个 IDX 文件，得到 60{,}000 张训练图像与 10{,}000 张测试图像；
+  \item 按类别分层抽取 6{,}000 张作为验证集，其余 54{,}000 张作为训练集；
+  \item 用训练集计算像素均值与标准差，对训练/验证/测试图像做相同归一化；
+  \item 构建模型（线性 / MLP / CNN），按指定方法初始化权重；
+  \item 每个 epoch：打乱训练集并分 batch，前向计算、交叉熵损失、反向传播、
+        更新参数；可选地对 batch 做随机仿射增强；
+  \item 每个 epoch 结束后在验证集上计算损失与准确率，记录历史；
+  \item 若验证损失连续 4 个 epoch 未改善，停止训练并恢复最优权重；
+  \item 在测试集上计算 Accuracy、宏平均/加权 F1、逐类指标与混淆矩阵；
+  \item 保存检查点、训练历史与指标，最后由脚本统一生成图表和表格。
+\end{enumerate}
+
+\section{实验结果}
+
+\subsection{最终模型对比}
+三个模型的最终结果如表~\ref{tab:final} 与图~\ref{fig:compare} 所示。表中同时
+给出参数量、实际训练轮数、训练时间、验证准确率、测试准确率与 F1，便于在
+同等条件下比较模型容量与收益。
+
+\begin{table}[htbp]
+\centering
+\caption{最终模型在 MNIST 测试集上的结果}
+\label{tab:final}
+\input{../results/tables/table_final.tex}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_model_compare.pdf}
+\caption{三类模型的测试指标与参数量对比}
+\label{fig:compare}
+\end{figure}
+
+三个模型的测试准确率依次为 92.34\%（逻辑回归）、98.76\%（MLP）与
+99.43\%（CNN）。CNN 比 MLP 高约 0.67 个百分点，参数量却少约 11.6 万；
+MLP 又比线性基线高约 6.4 个百分点，说明隐藏层的非线性变换是必要的。
+三个模型的宏平均 F1 与准确率都非常接近（差距小于 0.1 个百分点），
+说明 MNIST 的类别分布较均衡，模型没有明显偏向某一类。训练成本方面，
+线性模型与 MLP 每个 epoch 只需 1--2 秒，CNN 则需要十几秒；因此 CNN 的
+准确率优势是以更高的计算成本换来的。
+
+\subsection{训练过程}
+最终 MLP 与 CNN 的损失/准确率曲线分别如图~\ref{fig:mlp-curves} 与
+图~\ref{fig:cnn-curves} 所示，虚线标出验证损失最低的 epoch。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_mlp_curves.pdf}
+\caption{最终 MLP 的训练与验证曲线}
+\label{fig:mlp-curves}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_cnn_curves.pdf}
+\caption{最终 CNN 的训练与验证曲线}
+\label{fig:cnn-curves}
+\end{figure}
+
+两个模型的训练损失都持续下降，验证损失在前期快速下降后逐渐平缓。MLP 使用
+数据增强与 Dropout 后，训练准确率（约 97\%）反而低于验证准确率（约 98\%），
+没有出现训练集过拟合；不使用增强、且 Dropout=0 的基线则是训练准确率
+99.1\%、验证准确率仅 97.4\%，两者形成鲜明对比，说明增强使训练任务更难、
+泛化更好。CNN 收敛更快，
+通常在 3--7 个 epoch 内验证准确率就达到 98.8\% 以上，测试准确率超过 99\%，
+随后进入平台期并出现小幅波动，
+因此早停与最优权重恢复对最终结果很重要。曲线也显示，验证损失最低的 epoch
+不一定对应验证准确率最高，这与第~\ref{sec:stopping} 节的讨论一致。
+
+\subsection{混淆矩阵与逐类指标}
+图~\ref{fig:confusion} 给出 CNN 在测试集上的混淆矩阵（MLP 的混淆矩阵见
+附录图~\ref{fig:mlp-confusion}），表~\ref{tab:per-class-cnn} 给出 CNN 的
+逐类 Precision/Recall/F1。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{fig_cnn_confusion.pdf}
+\caption{CNN 在 MNIST 测试集上的混淆矩阵（MLP 的混淆矩阵见附录）}
+\label{fig:confusion}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{CNN 的逐类 Precision / Recall / F1}
+\label{tab:per-class-cnn}
+\input{../results/tables/table_per_class_cnn.tex}
+\end{table}
+
+从混淆矩阵可以看到，MLP 的对角线整体很亮，但仍存在少量系统性混淆：
+3→5（8 个）、4→9（7 个）、9→4（5 个）、8→5（5 个）、7→9（5 个）、
+7→2（5 个）。逐类指标中，数字 9 的精确率最低（97.9\%），说明其他数字被
+误判为 9 的情况相对较多；数字 8 的召回率最低（97.6\%），说明部分 8 被
+漏判。这些混淆与字形相似性一致：4 与 9 的顶部结构接近，5/3、2/3、7/2
+在快速书写时笔画走向相似。CNN 的混淆矩阵对角线更亮，错误总数明显少于
+MLP，主要错误为 9→4（6 个）、5→3（6 个）、6→1（4 个）、2→7（4 个）；
+数字 7 的精确率相对最低（98.7\%），数字 9 的召回率相对最低（98.8\%），
+但各方向的错误数都明显少于 MLP，说明卷积特征对局部笔画细节的区分
+能力更强。
+
+\subsection{错误样本分析}
+图~\ref{fig:errors} 展示了 CNN 在测试集中的部分错误样本（红色标题表示预测
+错误）。这些样本大多存在书写倾斜、笔画断裂、笔画过粗/过细或字形本身接近
+这些问题，例如把 2 看成 7、把 8 看成 3/9/1、把 5 看成 3；部分样本即使
+由人观察也存在歧义。与 MLP 相比，CNN 的错误样本更少，且更多是“难样本”
+而非系统性混淆，说明其学到的特征更具判别力。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_cnn_errors.pdf}
+\caption{CNN 在测试集上的部分错误样本}
+\label{fig:errors}
+\end{figure}
+
+\section{参数对比分析}
+
+\subsection{MLP 超参数}
+\label{sec:mlp-params}
+图~\ref{fig:mlp-search} 汇总了 MLP 在隐藏层结构、Dropout、学习率、批大小、
+激活函数与初始化方法上的对比结果（每组只改变一个因素，其余保持基线：
+512--256、Dropout 0.2、Adam $10^{-3}$、batch 128、15 个 epoch、早停）。
+完整数值见附录表~\ref{tab:mlp-search}。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_mlp_search.pdf}
+\caption{MLP 超参数对比（蓝色为测试准确率，灰色为宏平均 F1；橙色柱为基线）}
+\label{fig:mlp-search}
+\end{figure}
+
+\paragraph{隐藏层结构。}
+单隐藏层 256 的测试准确率最高（98.08\%），512--256 为 98.05\%，512 为
+98.02\%，128 为 97.64\%；更宽的 1024--512 反而降到 97.70\%，三层
+256--128--64 为 97.83\%。在 MNIST 这种 784 维输入、10 类输出的任务上，
+几十万参数已经足够，继续加宽会增大过拟合风险并使优化更困难。综合准确率与
+参数量，512--256 是较均衡的选择。
+
+\paragraph{Dropout 与正则化。}
+Dropout=0 时测试准确率 97.67\%，0.2 时 98.05\%，0.5 时 97.94\%。适度丢弃
+明显抑制了过拟合（无 Dropout 时训练准确率 99.14\%、验证仅 97.4\%），
+但 0.5 的丢弃率过强，训练欠拟合。权重衰减 $10^{-4}$ 的结果为 98.12\%，
+与基线接近；数据增强则把测试准确率提升到 \textbf{98.56\%}，是单项改进中
+效果最好的。BN 使验证准确率从 97.88\% 提升到 98.28\%，测试准确率 98.27\%；
+BN 与数据增强组合后，测试准确率进一步达到 \textbf{98.76\%}，是本实验中
+MLP 的最好结果。
+
+\paragraph{学习率与批大小。}
+Adam 的学习率 $10^{-3}$ 最优（98.05\%）；$5\times10^{-3}$ 时训练不稳定，
+测试准确率降到 96.90\%；$10^{-4}$ 与 $5\times10^{-4}$ 分别为 97.94\% 与
+97.96\%，收敛较慢。批大小 64、128、256 的测试准确率分别为 97.90\%、
+98.05\%、98.13\%，差异不大；较大的 batch 梯度噪声更小，在本实验中略占优势，
+但更新次数减少，需配合学习率调整。
+
+\paragraph{激活函数。}
+ReLU 的测试准确率为 98.05\%，Tanh 为 97.94\%。ReLU 计算简单、在正区间
+不饱和，更适合本实验的较浅网络；Tanh 在隐藏层较浅时也能工作，但饱和区
+会减慢收敛。
+
+\paragraph{初始化方法。}
+在非 BN、非增强的基线结构上，默认初始化 98.05\%、正交 98.15\%、
+高斯（$\sigma=0.01$）98.11\%、Xavier 97.99\%、Kaiming 97.46\%、
+全零 11.35\%。全零初始化因对称性无法打破而完全失败；正交初始化略优；
+Kaiming 正态在本实验的 fan\_out 缩放下初始尺度偏大，15 个 epoch 内略差。
+详细分析见第~\ref{sec:init-question} 节。
+
+\subsection{CNN 结构与训练策略}
+\label{sec:cnn-params}
+CNN 的对照实验包括：是否使用 BatchNorm、是否使用 Dropout、第一层通道宽度
+（16/32/64）、学习率（$5\times10^{-4}/10^{-3}/3\times10^{-3}$）、是否使用
+数据增强、是否使用权重衰减，以及固定 15 轮与早停的对比。结果如图
+~\ref{fig:cnn-search} 与表~\ref{tab:cnn-search} 所示。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_cnn_search.pdf}
+\caption{CNN 结构与训练策略对比（蓝色为测试准确率，灰色为宏平均 F1）}
+\label{fig:cnn-search}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{CNN 对照实验结果}
+\label{tab:cnn-search}
+\small
+\input{../results/tables/table_cnn_search.tex}
+\end{table}
+
+\paragraph{BatchNorm 与 Dropout。}
+基础 CNN 的测试准确率为 99.11\%；只加 BN 为 99.09\%，只加 Dropout 为
+99.29\%，两者都加为 99.15\%。在本实验的浅层 CNN 上，Dropout 的正则化
+收益最明显；单独 BN 没有带来提升，BN 与 Dropout 同时使用时反而略低于
+单独 Dropout。差异只有 0.1--0.2 个百分点，在单随机种子的波动范围内，
+不宜过度解读；这也说明 BatchNorm 的主要作用是加速和稳定训练，是否提升
+最终精度取决于模型与训练配置。
+
+\paragraph{通道宽度。}
+宽度 16 的参数量约 20.7 万，测试准确率 98.99\%，明显低于宽度 32，说明
+容量不足；宽度 64 的参数量约 87.9 万，测试准确率为 99.06\%，并没有随
+参数量增加而提升，说明在 MNIST 上宽度 32 已经足够，继续加宽只会增加
+计算量。综合准确率与参数量，宽度 32 是较合适的选择。
+
+\paragraph{学习率。}
+学习率 $10^{-3}$ 的测试准确率为 99.29\%；$5\times10^{-4}$ 与
+$3\times10^{-3}$ 分别为 99.06\% 与 98.99\%。过小的学习率在固定轮数内
+收敛不足，过大的学习率会使训练震荡，因此 $10^{-3}$ 左右是较合适的区间。
+值得注意的是，$5\times10^{-4}$ 与 $3\times10^{-3}$ 的验证准确率略高，
+但测试准确率反而更低，说明验证集只有 6{,}000 张，0.1 个百分点的差异
+可能只是评估噪声，单次实验不宜据此做过于精细的选择。
+
+\paragraph{数据增强与权重衰减。}
+在 BN+Dropout 的基础上加入随机仿射增强后，15 轮训练的测试准确率为
+99.30\%，20 轮长训练的增强版本进一步提升到 \textbf{99.43\%}，是全部
+CNN 对照中最好的结果。
+数据增强通过模拟旋转、平移、缩放提升了泛化能力；加入 $10^{-4}$ 权重
+衰减后为 99.04\%，作用较小，说明 Dropout 与增强已经提供了足够的正则化。
+
+\paragraph{综合。}
+CNN 各变体的测试准确率集中在 99.0\%--99.4\%，差异小于 MLP 超参数带来的
+差异，说明 CNN 对结构细节不如 MLP 敏感；在单随机种子下，0.1--0.2 个
+百分点的差异可能来自初始化和数据顺序，后续应使用多次重复实验报告
+均值与标准差。
+
+\subsection{早停与固定迭代次数}
+\label{sec:stopping}
+为定量比较两种策略，本文额外训练了两个“固定轮数、保留最后一轮权重”的
+对照模型：MLP 固定训练 20 个 epoch（与早停基线相同的结构：512--256、
+Dropout 0.2、无 BN、无增强），CNN 固定训练 15 个 epoch（BN + Dropout 0.25、
+无增强）。表~\ref{tab:stopping} 给出它们与对应早停模型的对比。
+
+\begin{table}[htbp]
+\centering
+\caption{早停与固定迭代次数的对比}
+\label{tab:stopping}
+\begin{tabular}{llrrrr}
+\toprule
+模型 & 策略 & 实际轮数 & 最佳/最后轮次 & 验证准确率 & 测试准确率 \\
+\midrule
+MLP & 早停 & 9 & 5 & 97.88\% & 98.05\% \\
+MLP & 固定 20 轮 & 20 & 20 & 98.13\% & 98.27\% \\
+CNN & 早停 & 10 & 7 & 98.85\% & 99.15\% \\
+CNN & 固定 15 轮 & 15 & 15 & 98.99\% & 99.11\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+从表中可以看到：MLP 早停在 9 个 epoch 停止，测试准确率 98.05\%；固定训练
+20 轮的最终模型测试准确率为 98.27\%，略高 0.22 个百分点，但多用了 11 个
+epoch。CNN 早停在 10 个 epoch 停止，测试准确率 99.15\%；固定训练 15 轮的
+最终模型测试准确率为 99.11\%，低 0.04 个百分点但多用了 5 个 epoch
+（其验证准确率 98.99\% 反而高于早停的 98.85\%，再次说明验证集与测试集
+的排序可能不一致）。与固定轮数相比，早停通常能在更少的 epoch 内
+达到相近或更好的测试准确率，因为它避免了后期在训练集上的过拟合；
+固定轮数则实现简单、训练时间确定，但需要事先选择合适的轮数。如果固定
+轮数过小，模型尚未收敛；过大则会浪费算力并可能过拟合。本实验的结果
+说明早停更节省算力，固定轮数在测试集上略优但差距很小；实际使用时应
+同时监控验证损失与准确率，并根据算力预算选择。
+
+\section{模型比较}
+
+表~\ref{tab:final} 已给出三类模型在测试集上的定量结果。下面从结构、性能、
+训练成本与鲁棒性等方面比较它们的优缺点。
+
+\paragraph{逻辑回归基线。}
+线性模型只有 7{,}850 个参数，训练最快、实现最简单，可以作为检查数据与
+评估流程是否正确的基线。但它只能学习像素的线性组合，无法表达像素之间的
+非线性交互，测试准确率明显低于 MLP 与 CNN，属于欠拟合模型。对于 MNIST
+这种相对简单的任务，线性模型也能达到 90\% 以上，说明数据本身线性可分性
+较好；但对更复杂的图像任务，它的上限很低。
+
+\paragraph{MLP。}
+MLP 通过隐藏层与非线性激活获得了很强的函数逼近能力，本实验中测试准确率
+达到 98.76\%，比线性基线高约 6.4 个百分点。它的优点是结构简单、训练稳定、
+每次 epoch 只需 1--2 秒，适合作为强 baseline；缺点是展平操作丢弃了图像的
+二维局部结构，每个输出都与全部 784 个像素相连，参数量较大（约 53.7 万），
+对平移、旋转等变换更敏感，需要更多数据增强才能获得较好的泛化。
+
+\paragraph{CNN。}
+CNN 利用局部感受野、权值共享与池化，显式引入了图像的平移等变性先验。
+本实验的 CNN 只有约 42.2 万参数，少于 MLP，却取得了更高的测试准确率和
+F1；在旋转、缩放等几何扰动下也更稳定（但对强像素噪声，未增强 CNN 反而
+更稳，详见第~\ref{sec:robust} 节）。其缺点是每个 epoch 的计算量更大
+（CPU 上约 15--18 秒，是 MLP 的 10 倍以上），训练与调参成本更高；卷积核的
+含义也不如全连接层直观。此外，CNN 对 BatchNorm、Dropout、数据增强等
+训练策略更敏感，需要合理组合才能发挥优势。
+
+\begin{table}[htbp]
+\centering
+\caption{三类模型的定性比较}
+\label{tab:model-compare}
+\begin{tabular}{p{2.1cm}p{3.6cm}p{4.2cm}p{4.4cm}}
+\toprule
+模型 & 优点 & 缺点 & 适用场景 \\
+\midrule
+逻辑回归 & 参数少、训练快、可解释 & 只能线性分类、易欠拟合 & 快速基线、线性可分任务 \\
+MLP & 非线性强、结构简单、训练快 & 忽略空间结构、参数多、对平移敏感 & 表格/向量数据、简单图像基线 \\
+CNN & 局部性与权值共享、参数效率高、准确率与鲁棒性好 & 计算量大、调参复杂、可解释性较弱 & 图像、语音等具有局部结构的数据 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+总体而言，如果目标是 MNIST 上的最高准确率与鲁棒性，CNN 是更好的选择；
+如果算力有限或需要一个快速、稳定的基线，MLP 已经足够；线性模型则适合
+用于验证数据管线和评估指标是否正确。
+
+\section{鲁棒性测试}
+\label{sec:robust}
+
+\subsection{扰动测试设置}
+MNIST 测试集与训练集同分布，仅看测试准确率无法反映模型面对真实书写差异时的
+稳定性。为此，本文在完整 10{,}000 张测试集上施加可控扰动，并保持标签不变，
+比较不同模型的准确率变化。扰动分为三类：
+\begin{itemize}
+  \item \textbf{几何变换}：旋转 $10^\circ/20^\circ/30^\circ$；
+        缩放 $0.9/0.8/0.7$；水平与垂直方向同时平移 1/2/4 像素。
+  \item \textbf{像素扰动}：高斯噪声（标准差 $\sigma=0.1/0.2/0.3$，
+        作用于 $[0,1]$ 像素）；高斯模糊（$\sigma=0.5/1.0/1.5$，$5\times5$ 核）。
+  \item \textbf{笔画形态}：用 $3\times3$ 与 $5\times5$ 的最大池化/最小池化
+        模拟笔画变粗/变细；以及旋转 $15^\circ$ 加噪声 $\sigma=0.2$ 的组合扰动。
+\end{itemize}
+
+\subsection{外部数据设置}
+除扰动外，本文还构造了两类分布外数据：
+\begin{enumerate}
+  \item \textbf{UCI 手写数字}：scikit-learn 内置的 8$\times$8 手写数字数据集，
+        共 1{,}797 张、10 类。先双三次插值放大到 20$\times$20，再按质心对齐
+        放入 28$\times$28 画布，使其尺寸与 MNIST 接近。该数据来自不同书写人群，
+        与 MNIST 存在明显的采集差异。
+  \item \textbf{手写风格字体}：使用 macOS 自带的 6 种手写/楷体风格字体
+        （手札体、翩翩体、标楷体、行楷、楷体、魏碑）渲染数字 0--9，
+        每种字体每个数字生成 8 个样本，并随机改变字号、位置与旋转角度
+        （$\pm8^\circ$），共 480 张。该数据用于模拟与训练集不同的书写风格。
+\end{enumerate}
+
+\subsection{扰动测试结果}
+表~\ref{tab:robustness} 给出三种模型在全部扰动条件下的测试准确率，
+图~\ref{fig:robustness} 展示其中五种连续扰动的曲线。
+
+\input{../results/tables/table_robustness.tex}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_robustness.pdf}
+\caption{不同扰动强度下的测试准确率（最后一幅为笔画形态与组合扰动）}
+\label{fig:robustness}
+\end{figure}
+
+从表~\ref{tab:robustness} 与图~\ref{fig:robustness} 可以看出，干净测试集上
+三个模型的准确率都在 98\% 以上，但施加扰动后均有下降，且下降幅度随扰动
+强度增大。\textbf{几何变换}下，增强 CNN 最稳：旋转 $30^\circ$ 时增强 CNN、
+MLP、无增强 CNN 分别为 87.8\%、83.1\%、79.3\%；缩放 0.7 时为 95.8\%、
+82.1\%、94.9\%；平移 4 像素时为 83.7\%、37.2\%、19.2\%。增强明显提升了
+CNN 对旋转、缩放和平移的容忍度。
+
+\textbf{像素扰动}的结论不同：高斯噪声 $\sigma=0.1$ 时 MLP 已降到 85.0\%，
+$\sigma=0.3$ 时仅 32.3\%；无增强 CNN 最稳（98.9\% / 92.4\%）；增强 CNN
+在 $\sigma=0.1$ 时最好（99.1\%），但 $\sigma=0.3$ 时骤降到 26.1\%。
+旋转 $15^\circ$ 加噪声 0.2 的组合扰动下，无增强 CNN、增强 CNN、MLP 分别为
+93.3\%、60.0\%、42.4\%。这说明数据增强并非对所有扰动都有益：增强模型
+可能过度适应训练时的几何变换，对像素级噪声反而更敏感。高斯模糊随强度
+增加使所有模型下降，MLP 最明显（$\sigma=1.5$ 时 78.1\%，CNN 约 95\%）；
+笔画变细比变粗的破坏更大，强腐蚀会让笔画断裂，所有模型都明显退化。
+
+\subsection{外部数据结果}
+表~\ref{tab:external} 与图~\ref{fig:external} 给出模型在 MNIST 测试集、
+UCI 手写数字和手写风格字体数据上的准确率。
+
+\begin{table}[htbp]
+\centering
+\caption{分布内与分布外数据上的准确率}
+\label{tab:external}
+\input{../results/tables/table_external.tex}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\textwidth]{fig_external.pdf}
+\caption{三类数据上的准确率对比}
+\label{fig:external}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_font_samples.pdf}
+\caption{手写风格字体渲染的 0--9 样本（用于外部鲁棒性测试）}
+\label{fig:font-samples}
+\end{figure}
+
+从表~\ref{tab:external} 与图~\ref{fig:external} 可见，三个模型在 UCI 手写
+数字和手写风格字体上的准确率都明显低于 MNIST 测试集，说明分布偏移会显著
+损害性能。UCI 数据分辨率低、书写人群不同；字体数据的笔画更粗、字号更大，
+与 MNIST 风格差异明显。具体而言，UCI 上无增强 CNN 最好（93.7\%），
+增强 CNN 为 88.5\%，MLP 为 82.0\%；字体数据上增强 CNN 最好（96.7\%），
+无增强 CNN 为 89.4\%，MLP 为 87.7\%。两个 CNN 都优于 MLP，但数据增强
+在字体风格上有帮助、在低分辨率 UCI 上反而略差，说明增强策略需要与目标
+域的差异匹配。总体来看，卷积特征比全连接特征更能跨书写风格泛化，但
+MNIST 上的高准确率不能直接代表真实场景表现。
+
+\FloatBarrier
+\section{结论}
+本文使用 PyTorch 在 MNIST 上完整实现并比较了逻辑回归、MLP 与 CNN。
+实验结果表明：CNN 的测试准确率与 F1 最高，参数量却少于 MLP，且在多数
+几何扰动和外部数据上更稳定；MLP 结构简单、训练快，配合 BatchNorm、
+Dropout 与数据增强也能达到很高的准确率；线性基线实现最简单，但只能学习线性边界，
+性能明显较低。超参数实验说明，适度的 Dropout、数据增强和合理的初始化
+能显著改善泛化，过大的模型或过强的正则化则会导致收益递减或欠拟合；
+验证集早停通常比固定轮数更节省算力且效果相当。鲁棒性实验说明，
+MNIST 上的高准确率不能直接代表真实书写场景的表现；数据增强对几何变换
+和书写风格有效，但需要针对目标扰动选择增强策略。
+
+\section{问题与思考}
+
+\subsection{训练什么时候停止最合适？}
+本实验采用“最大轮数 + 验证集早停 + 恢复最优权重”的策略：最多训练 15 或 20 个
+epoch，每个 epoch 在 6{,}000 张验证样本上计算交叉熵损失与准确率；若验证损失
+连续 4 个 epoch 的改善都小于 $10^{-4}$，则停止训练，并恢复到验证损失最低的
+参数。监控验证损失而非训练损失，是因为训练损失几乎总是单调下降，不能反映
+泛化能力；使用验证集而非测试集，是为了避免测试信息泄漏。
+
+固定迭代次数与验证集早停各有优缺点：
+\begin{itemize}
+  \item \textbf{固定迭代次数}：实现简单、训练时间可预期、不需要额外划分验证集；
+        但轮数需要人工设定。轮数过小会欠拟合，过大则过拟合且浪费算力；
+        不同模型、不同超参数的最佳轮数并不相同，固定值很难对所有实验都合适。
+  \item \textbf{验证集早停}：能够根据模型的实际收敛情况自适应停止，通常能避免
+        过拟合并节省训练时间；但需要从训练数据中划出验证集（本实验为 10\%），
+        减少了可用训练样本；验证指标本身有噪声，可能过早停止。
+\end{itemize}
+
+本实验也观察到了早停的一个细节：在 MLP 基线（512--256，无 BN、无增强）上，
+验证损失在第 5 个 epoch 达到最低（97.88\%），随后开始上升，训练在第 9 个
+epoch 停止；但验证准确率在第 9 个 epoch 达到 98.00\%，说明损失与准确率的
+最优 epoch 并不总是一致。若只按验证损失早停，可能错过准确率更高的参数。
+因此，对分类任务可以监控验证准确率或宏平均 F1，或使用更大的耐心值、
+学习率衰减与多检查点平均。综合来看，验证集早停能在更少轮数内达到相近
+效果，通常更节省算力；固定轮数适合算力充足、需要严格确定训练时长的场景。
+
+\subsection{实验参数的初始化是怎么做的？不同方法适合哪些地方？}
+\label{sec:init-question}
+PyTorch 的 \texttt{nn.Linear} 与 \texttt{nn.Conv2d} 默认使用 Kaiming 均匀
+初始化（带参数 $a=\sqrt{5}$），偏置在 $[-1/\sqrt{\text{fan\_in}},
+1/\sqrt{\text{fan\_in}}]$ 内均匀采样。本实验在 \texttt{init\_weights} 中
+额外实现了以下初始化方法，并在相同的 MLP 结构（512--256、Dropout 0.2、
+15 个 epoch、早停）上做对照：
+\begin{itemize}
+  \item \textbf{Xavier/Glorot 初始化}：令
+        $\mathrm{Var}(W)=2/(\text{fan\_in}+\text{fan\_out})$，
+        使前向与反向传播的方差尽量保持稳定，适合 tanh、sigmoid 等饱和激活函数
+        \cite{glorot2010understanding}。
+  \item \textbf{Kaiming/He 初始化}：令 $\mathrm{Var}(W)=2/\text{fan\_in}$
+        （本实验按 fan\_out 缩放），针对 ReLU 只保留一半激活值的特性，
+        适合 ReLU 及其变体\cite{he2015delving}。
+  \item \textbf{正交初始化}：使权重矩阵的行（或列）向量正交，
+        在方阵情形满足 $W^\top W=I$；它可以保持向量范数并改善深层网络的
+        梯度传播，常用于 RNN 与很深的网络。
+  \item \textbf{高斯初始化}：$W\sim\mathcal{N}(0,0.01^2)$，尺度较小，
+        实现简单，但方差与层宽无关，层数加深时容易过小或过大。
+  \item \textbf{全零初始化}：所有权重为 0。由于同一层的隐藏单元完全对称，
+        反向传播时它们得到相同的梯度，无法打破对称性；在本实验中全零初始化
+        的测试准确率仅为 11.35\%，接近随机猜测。
+\end{itemize}
+
+实验结果（测试准确率）为：默认 98.05\%、正交 98.15\%、高斯 98.11\%、
+Xavier 97.99\%、Kaiming 97.46\%、全零 11.35\%。默认初始化与高斯初始化
+尺度接近，表现稳定；正交初始化略优，说明保持良好的梯度范数有帮助；
+Kaiming 正态初始化在本实验中使用 fan\_out 缩放，初始权重尺度偏大
+（$\sqrt{2/512}\approx0.063$，而默认均匀初始化约为 $1/\sqrt{784}\approx0.036$），
+在只训练 15 个 epoch 的情况下略差。实际选择时可遵循：
+ReLU 网络优先 Kaiming/He；tanh/sigmoid 网络优先 Xavier；
+深层或循环网络可考虑正交初始化；无论哪种方法都应避免全零初始化，
+偏置通常初始化为 0。使用 BatchNorm 后模型对初始化尺度更不敏感，
+本实验中加入 BN 的 MLP 也取得了 98.27\% 的较好结果。
+
+\subsection{过拟合是深度学习常见的问题，有什么方法可以避免？}
+过拟合表现为训练集指标持续提高，而验证/测试指标停滞甚至下降。本实验从
+数据、模型与训练策略三个层面观察并抑制过拟合：
+\begin{itemize}
+  \item \textbf{Dropout}：训练时以概率 $p$ 随机置零隐藏单元，相当于对大量
+        子网络做集成，迫使特征不依赖少数神经元\cite{srivastava2014dropout}。
+        MLP 中 Dropout=0 时训练
+        准确率可达 99.14\%，但验证准确率仅约 97.4\%，测试准确率 97.67\%；
+        使用 Dropout=0.2 后测试准确率提升到 98.05\%，说明适度丢弃有效。
+        但 Dropout=0.5 时测试准确率为 97.94\%，略低于 0.2，说明过强的
+        正则化会导致欠拟合。
+  \item \textbf{权重衰减（L2 正则）}：在损失中加入 $\lambda\|W\|_2^2$，
+        抑制权重过大。本实验 MLP 使用 $10^{-4}$ 权重衰减后测试准确率
+        为 98.12\%，与基线相当，说明在当前模型规模下 L2 的作用有限。
+  \item \textbf{数据增强}：对训练图像做随机旋转、平移、缩放，能够生成
+        更多样的样本，迫使模型学习对几何变换不变的特征。MLP 加入增强后
+        测试准确率从 98.05\% 提升到 \textbf{98.56\%}，再与 BN 组合可达
+        \textbf{98.76\%}，是本实验中提升最明显的正则化手段；CNN 的增强
+        对照也将在第~\ref{sec:cnn-params} 节讨论。
+  \item \textbf{早停}：在验证损失不再改善时停止训练并恢复最优权重，
+        避免模型继续拟合训练集噪声（见上一小节）。
+  \item \textbf{BatchNorm}：通过规范化每层输入，降低内部协变量偏移，
+        允许更大的学习率并有一定正则效果\cite{ioffe2015batch}；MLP 加入 BN 后
+        验证准确率从 97.88\% 提升到 98.28\%。
+  \item \textbf{控制模型容量与增加数据}：隐藏层从 512--256 扩大到
+        1024--512 后测试准确率反而从 98.05\% 降到 97.70\%，说明在当前
+        数据规模下增大模型并不能带来收益；更多训练数据或更强的增强
+        通常比单纯增大模型更有效。
+\end{itemize}
+
+此外，还可以使用标签平滑、随机擦除、MixUp/CutMix、权重平均（EMA）、
+多模型集成等方法。实际使用时应组合多种正则化手段，并在验证集上调整强度：
+正则化过弱会过拟合，过强则欠拟合，本实验中 Dropout=0.5 就是后者的例子。
+
+\subsection{试分析你使用的各模型的优缺点}
+结合表~\ref{tab:final} 与第~\ref{sec:robust} 节的鲁棒性结果，三类模型的
+优缺点可以概括如下。
+
+\textbf{逻辑回归}的优点是参数极少（7{,}850 个）、训练和推理都很快、
+系数可以直接解释为各像素对类别的贡献；缺点是只能表示线性决策边界，
+无法利用像素间的非线性组合，测试准确率明显低于 MLP 与 CNN，
+属于欠拟合模型。它适合作为数据管线和评价指标的 sanity check。
+
+\textbf{MLP} 的优点是结构简单、训练稳定、单 epoch 计算量小，理论上可以
+逼近任意连续函数；在本实验中通过 BatchNorm、Dropout 与数据增强达到了
+98.76\% 的测试准确率，说明即使是全连接网络，只要正则化得当也能取得很好
+的效果。缺点是展平操作破坏了图像的二维结构，第一层就有 $784\times512$ 个
+连接，参数量大（约 53.7 万），对平移、旋转等几何变换缺乏先验，需要依赖
+数据增强来弥补；在分布外数据上的鲁棒性也弱于 CNN。
+
+\textbf{CNN} 的优点是局部连接与权值共享显著减少了参数量（约 42.2 万），
+同时保留了空间结构，具有平移等变性；在本实验中准确率、F1 和多数扰动下的
+鲁棒性均优于 MLP。缺点是每个 epoch 的卷积计算量大（CPU 上约 15--18 秒，是 MLP
+的 10 倍以上），训练与调参成本更高；卷积核学到的特征不如全连接层直观，
+可解释性较弱；此外 CNN 对 BN、Dropout、数据增强等策略较敏感，需要更多
+实验来找到合适组合。
+
+因此，实际应用中应根据数据规模、算力与任务特点选择：图像任务优先 CNN；
+向量数据或算力受限时 MLP 是可靠的基线；线性模型适合快速验证与可解释性
+要求高的场景。也可以将 CNN 提取的特征与 MLP 分类头结合，兼顾表示能力
+与灵活性。
+
+\subsection{训练得到的模型的鲁棒性如何？}
+\label{sec:robustness-question}
+从表~\ref{tab:robustness} 与表~\ref{tab:external} 可以得到以下几点。
+
+\textbf{几何变换。}在旋转、缩放和平移下，所有模型的准确率都会下降，但
+增强 CNN 的下降幅度最小：旋转 $30^\circ$ 时仍有 87.8\%，缩放 0.7 时
+95.8\%，平移 4 像素时 83.7\%。MLP 把图像展平，每个输出都依赖固定位置的
+像素，输入发生平移后同一数字会落入不同的输入维度，因此对位置变化更敏感
+（平移 4 像素仅 37.2\%）；未增强的 CNN 虽然对旋转、缩放较稳，但对平移
+同样敏感（19.2\%），说明卷积的平移等变性在离散像素网格上并不绝对。
+随机仿射增强显著改善了 CNN 对几何变换的容忍度。
+
+\textbf{像素扰动与笔画形态。}高斯噪声、模糊、笔画变粗/变细对模型都有
+影响，但结论与几何变换不同：无增强 CNN 在强噪声下最稳（$\sigma=0.3$ 时
+92.4\%），增强 CNN 反而骤降到 26.1\%，MLP 为 32.3\%；旋转+噪声组合下
+也是无增强 CNN 最好（93.3\%）。这说明增强模型可能过度适应训练时的
+几何变换，对像素级噪声更敏感。模糊随强度增加使所有模型下降，MLP 最明显
+（$\sigma=1.5$ 时 78.1\%，CNN 约 95\%）；笔画变细比变粗破坏更大，强腐蚀
+会让笔画断裂，所有模型都明显退化。
+
+\textbf{外部数据。}UCI 手写数字与字体渲染数据的准确率都明显低于 MNIST
+测试集，说明分布偏移会显著损害模型。UCI 上无增强 CNN 最好（93.7\%），
+MLP 为 82.0\%；字体数据上增强 CNN 最好（96.7\%），MLP 为 87.7\%。
+两个 CNN 都优于 MLP，说明卷积特征具有跨风格泛化能力；但数据增强在字体
+数据上有帮助、在低分辨率 UCI 上反而略差，说明增强策略需要与目标域匹配。
+
+总体而言，CNN 在多数扰动下优于 MLP，尤其是增强 CNN 在几何变换和字体
+数据上表现最好；但“数据增强一定提升鲁棒性”并不成立——它对几何变换有效，
+却可能降低对强像素噪声的鲁棒性。所有模型在强扰动和明显分布偏移下都有
+较大下降，说明 MNIST 上 99\% 的准确率不能直接代表真实场景的表现。
+若要用于实际手写识别，应收集真实拍摄/扫描的样本，针对目标扰动设计增强，
+并考虑测试时增强、领域自适应或更大的手写数据集（如 EMNIST）。
+
+\section{心得体会}
+
+本次实验从数据读取、模型搭建、训练调参到报告撰写完整走了一遍深度学习项目的
+流程，让我对课堂上学习的理论有了更具体的认识。
+
+第一，\textbf{“能跑通”与“做得好”之间差距很大}。最初我只关心模型能否训练，
+但在固定训练/验证/测试划分、统一随机种子之后，才发现超参数、初始化、
+正则化和训练轮数都会显著影响结果。例如全零初始化让模型完全失效，
+Dropout 过强会导致欠拟合，学习率过大会让训练震荡；这些现象在教科书上只有
+一句话，亲手复现后印象更深。
+
+第二，\textbf{实验设计比单个模型更重要}。为了避免测试集泄漏，我把官方训练集
+分层划分为训练/验证两部分，测试集只在最终评估时使用；每组对比实验只改变
+一个因素，并固定其他设置。这样得到的结论才可信。我也体会到验证指标的选择
+会影响早停结果：验证损失最低的 epoch 不一定是验证准确率最高的 epoch，
+后续应该同时监控多个指标，或使用更大的耐心值。
+
+第三，\textbf{CNN 的归纳偏置确实有效}。MLP 把图像展平后丢失了二维空间结构，
+需要大量参数去学习平移不变性；CNN 通过局部感受野、权值共享和池化，
+用更少的参数取得了更高的准确率，并且在旋转、平移等扰动下更稳定。
+数据增强对两个模型都有帮助，说明“让训练数据覆盖更多变换”往往比单纯加深
+网络更划算。
+
+第四，\textbf{工程细节决定实验能否复现}。我固定了随机种子、数据划分和
+依赖版本，把每次实验的配置、训练曲线、检查点和指标都保存到独立目录，
+并用脚本统一生成图表和表格。这样报告中的每个数字都能追溯到具体实验。
+过程中也遇到 Apple Silicon 上 MPS 后端与当前 PyTorch 版本不兼容的问题，
+最终改用 CPU 完成全部实验，并通过多线程缩短训练时间。
+
+本次实验仍有不足：只使用了单一随机种子，未做多次重复实验的均值/方差统计；
+超参数搜索是网格式的，范围有限；鲁棒性测试以合成扰动和字体渲染数据为主，
+缺少真实拍摄的手写数字；模型也比较基础，没有尝试 ResNet、数据增强策略搜索
+或集成学习。今后可以补充多种子实验、交叉验证、真实场景数据和更强的增强方法，
+使结论更稳健。
+
+\appendix
+
+\section{代码结构与复现方式}
+\label{app:code}
+
+\subsection{代码仓库}
+完整代码、实验脚本与结果文件已开源：
+\begin{center}
+\url{https://github.com/zhangzuo21/mnist-digits}
+\end{center}
+仓库包含数据准备、模型定义、训练与评估、超参数实验、鲁棒性测试、
+图表与表格生成脚本，以及本报告的 LaTeX 源码。
+
+\subsection{目录结构}
+\begin{verbatim}
+mnist-digits/
+├── scripts/
+│   ├── prepare_data.py      # 解压/检查 MNIST 数据
+│   ├── train.py             # 训练单个模型
+│   ├── run_experiments.py   # 批量超参数实验
+│   ├── run_final.py         # 训练最终对比模型
+│   ├── run_robustness.py    # 扰动与外部数据评估
+│   ├── make_figures.py      # 生成报告图表
+│   ├── make_tables.py       # 生成 LaTeX 表格
+│   └── run_all.sh           # 一键复现全部流程
+├── src/mnist_digits/
+│   ├── data.py              # 数据读取、划分、归一化、增强
+│   ├── models.py            # Linear / MLP / CNN 与初始化
+│   ├── train.py             # 训练循环、早停、检查点
+│   ├── evaluate.py          # Accuracy / Precision / Recall / F1
+│   ├── experiment.py        # 单次实验封装
+│   ├── robustness.py        # 扰动生成与评估
+│   ├── external_data.py     # UCI digits 与字体渲染数据
+│   └── visualize.py         # 绘图工具
+├── tests/test_smoke.py      # 冒烟测试
+├── results/                 # 汇总表、图表、鲁棒性结果
+├── report/report.tex        # 本报告源码
+├── pyproject.toml
+└── README.md
+\end{verbatim}
+
+\subsection{复现命令}
+\begin{verbatim}
+uv venv --python 3.13 .venv
+source .venv/bin/activate
+uv pip install -e .
+python scripts/prepare_data.py --zip data/mnist.zip
+
+python scripts/run_experiments.py --group all --device cpu
+python scripts/run_final.py --device cpu
+python scripts/run_robustness.py --device cpu \
+    --models final_mlp final_cnn_noaug final_cnn \
+    --labels "MLP（BN+增强）" "CNN（无增强）" "CNN（增强）"
+python scripts/make_figures.py
+python scripts/make_tables.py
+\end{verbatim}
+
+\subsection{实验环境}
+\begin{itemize}
+  \item 硬件：Apple M3（8 核 CPU），16 GB 内存；
+  \item 软件：macOS、Python 3.13、PyTorch 2.15、torchvision 0.29；
+  \item 全部实验使用 CPU 训练，PyTorch 线程数设为 8；
+  \item 随机种子固定为 42，数据划分与初始化可复现。
+\end{itemize}
+
+\section{完整实验数据}
+\input{../results/tables/table_mlp_search.tex}
+
+\section{补充图表}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{fig_mlp_confusion.pdf}
+\caption{MLP 在 MNIST 测试集上的混淆矩阵}
+\label{fig:mlp-confusion}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_uci_samples.pdf}
+\caption{UCI 手写数字（8$\times$8 上采样并居中）样本}
+\label{fig:uci-samples}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{MLP 的逐类 Precision / Recall / F1}
+\label{tab:per-class-mlp}
+\input{../results/tables/table_per_class_mlp.tex}
+\end{table}
+
+\bibliographystyle{plain}
+\begin{thebibliography}{99}
+\bibitem{lecun1998mnist}
+Y.~LeCun, L.~Bottou, Y.~Bengio, and P.~Haffner.
+\newblock Gradient-based learning applied to document recognition.
+\newblock \emph{Proceedings of the IEEE}, 86(11):2278--2324, 1998.
+
+\bibitem{kim2014cnn}
+Y.~Kim.
+\newblock Convolutional neural networks for sentence classification.
+\newblock In \emph{Proceedings of EMNLP}, pages 1746--1751, 2014.
+
+\bibitem{glorot2010understanding}
+X.~Glorot and Y.~Bengio.
+\newblock Understanding the difficulty of training deep feedforward neural networks.
+\newblock In \emph{Proceedings of AISTATS}, pages 249--256, 2010.
+
+\bibitem{he2015delving}
+K.~He, X.~Zhang, S.~Ren, and J.~Sun.
+\newblock Delving deep into rectifiers: Surpassing human-level performance on ImageNet classification.
+\newblock In \emph{Proceedings of ICCV}, pages 1026--1034, 2015.
+
+\bibitem{srivastava2014dropout}
+N.~Srivastava, G.~Hinton, A.~Krizhevsky, I.~Sutskever, and R.~Salakhutdinov.
+\newblock Dropout: A simple way to prevent neural networks from overfitting.
+\newblock \emph{Journal of Machine Learning Research}, 15(1):1929--1958, 2014.
+
+\bibitem{ioffe2015batch}
+S.~Ioffe and C.~Szegedy.
+\newblock Batch normalization: Accelerating deep network training by reducing internal covariate shift.
+\newblock In \emph{Proceedings of ICML}, pages 448--456, 2015.
+\end{thebibliography}
+
+\end{document}
